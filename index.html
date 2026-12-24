@@ -39,7 +39,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 </style>
 <header class="top"><div class="wrap">
   <h1>บันทึกการใช้รถท่าเรือ</h1>
-  <p>ส่ง 1 ครั้งตอนจบกะ</p>
+  <p>ส่งตอนจบกะ แก้ไขได้อีก 2 ชั่วโมง</p>
   <svg class="dial" viewBox="0 0 320 168" role="img" aria-label="มาตรวัดระยะทางของกะนี้ 0 ถึง 200 กิโลเมตร">
     <g id="ticks"></g>
     <g id="needle"><path d="M156 150 160 44l4 106z" fill="#b3201a"/></g>
@@ -75,7 +75,7 @@ label.f input,label.f select{display:block;width:100%;height:52px;margin-top:4px
 <div class="wrap" id="fill"><form id="form" novalidate>
 
 <section id="q-plate"><h2>ใช้รถคันไหน</h2>
-  <div class="row r3 pick plates" id="plates"></div><p class="err" hidden></p></section>
+  <div class="row r3 pick plates" id="plates"></div><p class="note" id="upd" role="status" hidden></p><p class="err" hidden></p></section>
 
 <section id="q-slot"><h2>กะที่ใช้รถ</h2>
   <div class="row r2 pick" id="slots"></div>
@@ -134,15 +134,19 @@ label.f input,label.f select{display:block;width:100%;height:52px;margin-top:4px
 
 <style>
 .bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(12px + env(safe-area-inset-bottom))}
-.bar .wrap{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+.bar .wrap{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.note{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--fill);font-weight:500}
+.sheet{display:grid;justify-items:center;align-content:center;gap:1px;min-width:52px;min-height:52px;border-radius:10px;color:var(--sea);font-size:13px;font-weight:600;line-height:1.2;text-decoration:none}
+.sheet svg{width:24px;height:24px}
+#sheet2{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;margin-top:10px;color:var(--sea);font-weight:600}#sheet2 svg{width:24px;height:24px}
 #left{font-weight:600}
 #send{min-height:56px;min-width:150px;border:0;border-radius:10px;background:var(--sea);color:var(--onsea);font-weight:700;font-size:19px;padding:0 22px}
 #send:disabled{opacity:.6;cursor:wait}
 #done{padding:26px 18px 60px}#done h2{font-size:30px;margin:0 0 6px}#done dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:20px 0;border-top:2px solid var(--ink);padding-top:16px}#done dt{color:var(--soft)}#done dd{margin:0;font-weight:600;text-align:right}
 #new{width:100%;min-height:56px;border:2px solid var(--ink);border-radius:10px;background:none;font-weight:700}
 </style>
-<div class="bar" id="bar"><div class="wrap"><span id="left" role="status"></span><button type="button" id="send">ส่งรายงาน</button></div></div>
-<main id="done" class="wrap" hidden tabindex="-1"><h2 id="dh"></h2><p id="dp" style="margin:0"></p><dl id="dl"></dl><button type="button" id="new">บันทึกรถอีกคัน</button></main>
+<div class="bar" id="bar"><div class="wrap"><a class="sheet" id="sheet" target="_blank" rel="noopener" aria-label="เปิดรายงานใน Google Sheet" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9.5h16M4 15h16M10 4v16"/></svg>ชีต</a><span id="left" role="status"></span><button type="button" id="send">ส่งรายงาน</button></div></div>
+<main id="done" class="wrap" hidden tabindex="-1"><h2 id="dh"></h2><p id="dp" style="margin:0"></p><dl id="dl"></dl><button type="button" id="new">บันทึกรถอีกคัน</button><a id="sheet2" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9.5h16M4 15h16M10 4v16"/></svg>ดูรายงานใน Google Sheet</a></main>
 
 <script>window.CAR_API='https://script.google.com/macros/s/AKfycbzbgd5_wldqIcoai8Gd2lslXTT6tOSGHa_w1JYO1DH6Y-Sb6EEnbNeX8CqmbOUWNTs/exec';window.CAR_TEST=/[?&]test=1(&|$)/.test(location.search)</script>
 <script>{
@@ -169,22 +173,38 @@ const call = (fn, ...a) => live ? post(fn, a) : new Promise(r => setTimeout(() =
 let C = { plates: [], names: [], shifts: [], trips: [] }, status = {}, statusFor = '', busy = false, S;
 const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const blank = () => {
-  const n = new Date(), late = n.getHours() < 12, d = new Date(n); if (late) d.setDate(d.getDate() - 1);
+  const n = new Date(), late = n.getHours() < 8, d = new Date(n); if (late) d.setDate(d.getDate() - 1);
   const w = store.get(WHO) || {};
-  return { plate: '', slot: late ? 'night' : 'day', date: iso(d), thumb: '', fileId: '', odo: '', kml: '', read: null, name: w.name || '', nameOther: w.nameOther || '', shift: '', checks: {}, fuel: null, fuelOther: '', trips: [], at: Date.now() };
+  return { plate: '', slot: late || n.getHours() >= 20 ? 'night' : 'day', date: iso(d), thumb: '', fileId: '', odo: '', kml: '', read: null, name: w.name || '', nameOther: w.nameOther || '', shift: '', checks: {}, fuel: null, fuelOther: '', trips: [], key: '', loaded: false, at: Date.now() };
 };
 const num = v => { const x = parseFloat(String(v).replace(/,/g, '')); return isFinite(x) ? x : null };
 const fmt = n => Number(n).toLocaleString('en-US');
 const prev = p => (status[p] || {}).before || null;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const cur = () => status[S.plate] || {}, updating = () => !!(cur().done && cur().edit);
+/* ไมล์หลังที่จะส่ง: จากรูปใหม่ หรือค่าเดิมเมื่อแก้ไขโดยไม่ถ่ายรูปใหม่ */
+const odoNow = () => { const o = num(S.odo); return o === null && updating() && !S.fileId ? cur().rec.after : o };
+/* เลือกรถ/กะที่ลงแล้วและยังแก้ไขได้ ให้ดึงข้อมูลเดิมมากรอกให้ */
+function sync() {
+  if (!S.plate || !statusFor) return;
+  const k = S.plate + statusFor, rec = updating() ? cur().rec : null; if (S.key === k) return;
+  S.key = k;
+  if (rec) {
+    const known = C.names.includes(rec.name), f = rec.fuel;
+    Object.assign(S, { loaded: true, shift: rec.shift, trips: rec.trips.slice(), checks: Object.fromEntries([1, 2, 3, 4, 5].map(i => [i, rec.checks.includes(i)])),
+      fuel: !f ? '0' : f === 30 || f === 60 ? String(f) : OTHER, fuelOther: f && f !== 30 && f !== 60 ? String(f) : '' });
+    if (rec.name) Object.assign(S, { name: known ? rec.name : OTHER, nameOther: known ? '' : rec.name });
+  } else if (S.loaded) { const b = blank(); Object.assign(S, { loaded: false, name: b.name, nameOther: b.nameOther, shift: '', trips: [], checks: {}, fuel: null, fuelOther: '' }) }
+}
 const nearest = o => C.plates.filter(prev).sort((a, b) => Math.abs(o - prev(a)) - Math.abs(o - prev(b)))[0];
 
 function problems() {
-  const o = num(S.odo), b = prev(S.plate), e = {};
+  const o = odoNow(), b = prev(S.plate), e = {};
   if (!S.plate) e.plate = 'เลือกทะเบียนรถ';
-  else if ((status[S.plate] || {}).done) e.plate = 'กะนี้ของรถ ' + S.plate + ' ลงรายงานแล้ว ตรวจทะเบียน วันที่ หรือกะ';
+  else if (cur().done && !cur().edit) e.plate = 'กะนี้ของรถ ' + S.plate + ' ลงแล้ว และหมดเวลาแก้ไข (ถึง ' + cur().until + ' น.) ตรวจทะเบียน วันที่ หรือกะ';
   if (!S.date) e.slot = 'เลือกวันที่เริ่มกะ'; else if (S.date > iso(new Date())) e.slot = 'วันที่เริ่มกะเป็นวันในอนาคต';
-  if (!S.fileId) e.photo = 'แนบรูปหน้าปัด';
+  if (!S.fileId && updating() && o !== null) ; // ใช้ไมล์เดิม
+  else if (!S.fileId) e.photo = 'แนบรูปหน้าปัด';
   else if (o === null) e.photo = 'พิมพ์เลข ODO ตามที่เห็นในรูป';
   else if (b && nearest(o) !== S.plate) e.photo = 'เลขไมล์ไม่ตรงกับรถที่เลือก';
   else if (b && o < b) e.photo = 'ไมล์หลังน้อยกว่าไมล์ก่อน (' + fmt(b) + ') ตรวจตัวเลขอีกครั้ง';
@@ -199,10 +219,10 @@ function problems() {
 
 const btns = (id, list, on) => { $(id).innerHTML = list.map(([v, h, c]) => `<button type="button" data-v="${esc(v)}" class="${c || ''}" aria-pressed="${on === v}">${h}</button>`).join('') };
 const val = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v };
-let tried = false;
+let tried = false, sheetUrl = '';
 
 function dial() {
-  const o = num(S.odo), b = prev(S.plate), shown = o !== null ? o : b, km = o !== null && b ? o - b : null;
+  const o = odoNow(), b = prev(S.plate), shown = o !== null ? o : b, km = o !== null && b ? o - b : null;
   const d = shown === null ? '------' : String(Math.round(shown)).padStart(6, '0').slice(-6), box = $('odo');
   box.classList.toggle('off', o === null);
   if (!box.children.length) box.innerHTML = '<b><i></i></b>'.repeat(6);
@@ -215,7 +235,8 @@ function dial() {
 }
 
 function draw() {
-  btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? 'กะนี้ลงแล้ว' : prev(p) ? fmt(prev(p)) + ' กม.' : '&nbsp;'}</small>`]), S.plate);
+  sync();
+  btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? ((status[p] || {}).edit ? 'แก้ไขได้' : 'ลงแล้ว') : prev(p) ? fmt(prev(p)) + ' กม.' : '&nbsp;'}</small>`]), S.plate);
   btns('slots', SLOTS.map(s => [s[0], `${s[1]}<br>${s[2]}`]), S.slot);
   btns('shifts', C.shifts.map(s => [s, esc(s)]), S.shift);
   btns('fuels', [['0', 'ไม่ได้เติม'], ['30', '30 ลิตร'], ['60', '60 ลิตร'], [OTHER, OTHER]], S.fuel);
@@ -231,6 +252,10 @@ function draw() {
   $('got').textContent = !S.read ? '' : S.read.odo === null ? 'อ่านเลขไมล์ไม่ได้' : S.read.kml === null ? 'อ่านไมล์ได้ แต่ไม่เห็นค่า km/L' : 'อ่านตัวเลขแล้ว';
   const o = num(S.odo), n = o !== null && S.plate && prev(S.plate) ? nearest(o) : S.plate, w = $('other'); w.hidden = !n || n === S.plate;
   if (!w.hidden) { w.firstChild.textContent = `ไมล์ ${fmt(o)} ใกล้เคียงรถ ${n} มากกว่ารถ ${S.plate} ที่เลือก`; w.lastChild.textContent = 'เปลี่ยนเป็นรถ ' + n; w.lastChild.dataset.v = n }
+  const u = updating(), rec = cur().rec || {}; $('upd').hidden = !u;
+  $('upd').textContent = u ? `กะนี้ลงแล้ว${rec.name ? 'โดย ' + rec.name : ''}${rec.after ? ' ไมล์ ' + fmt(rec.after) : ''} แก้ไขได้ถึง ${cur().until} น. ` + (rec.after ? 'ถ้าไมล์เปลี่ยน ให้ถ่ายรูปใหม่' : '') : '';
+  if (!$('send').disabled) $('send').textContent = u ? 'อัปเดต' : 'ส่งรายงาน';
+  for (const i of ['sheet', 'sheet2']) { $(i).hidden = !sheetUrl; if (sheetUrl) $(i).href = sheetUrl + (cur().gid !== undefined ? '#gid=' + cur().gid : '') }
   marks(); dial();
 }
 function marks() {
@@ -240,7 +265,7 @@ function marks() {
   store.set(KEY, { ...S, thumb: S.thumb.length < 6e4 ? S.thumb : '' });
 }
 const set = o => { Object.assign(S, o); draw() };
-async function look() { const k = S.date + S.slot; statusFor = ''; status = {}; draw(); if (!S.date) return; try { const r = await call('webStatus', S.date, S.slot, window.CAR_TEST); if (k === S.date + S.slot) { status = r; statusFor = k; draw() } } catch (e) { $('say').textContent = 'ดูไมล์ล่าสุดไม่ได้ ตรวจอินเทอร์เน็ต' } }
+async function look() { const k = S.date + S.slot; statusFor = ''; status = {}; draw(); if (!S.date) return; try { const r = await call('webStatus', S.date, S.slot, window.CAR_TEST); if (k === S.date + S.slot) { status = r; statusFor = k; sheetUrl = /^https:\/\/docs\.google\.com\//.test(r.sheet) ? r.sheet : ''; draw() } } catch (e) { $('say').textContent = 'ดูไมล์ล่าสุดไม่ได้ ตรวจอินเทอร์เน็ต' } }
 
 /* ย่อรูปก่อนส่ง ให้เร็วบนเน็ตมือถือ */
 async function shrink(file, max, q) { const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode(); const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * r; c.height = im.height * r; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); return c.toDataURL('image/jpeg', q) }
@@ -274,18 +299,19 @@ $('sample').addEventListener('click', () => { const c = document.createElement('
 $('send').addEventListener('click', async () => {
   tried = true; draw(); const e = problems(), k = Object.keys(e)[0];
   if (k) { const s = $('q-' + ['plate', 'slot', 'photo', 'who', 'checks', 'fuel', 'trips'].find(x => e[x])); s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
-  const b = $('send'); b.disabled = true; b.textContent = 'กำลังส่ง';
+  const b = $('send'), u = updating(), odo = odoNow(); b.disabled = true; b.textContent = 'กำลังส่ง';
   const name = S.name === OTHER ? S.nameOther.trim() : S.name;
   try {
-    const r = await call('webSubmit', { test: window.CAR_TEST, plate: S.plate, slot: S.slot, date: S.date, fileId: S.fileId, odo: num(S.odo), kml: num(S.kml), name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips: S.trips });
+    const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, fileId: S.fileId, odo: num(S.odo), kml: num(S.kml), name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips: S.trips });
+    if (r.filled) { b.disabled = false; S.key = S.plate + S.date + S.slot; await look(); $('q-plate').scrollIntoView({ block: 'start' }); $('left').textContent = 'เพิ่งมีคนลงกะนี้ ตรวจแล้วกดอัปเดต'; return }
     store.set(WHO, { name: S.name, nameOther: S.nameOther });
-    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', `${SLOTS.find(s => s[0] === S.slot)[1]} (${S.shift})`], ['ไมล์หลัง', fmt(num(S.odo))], ...(p ? [['ระยะทาง', fmt(num(S.odo) - p) + ' กม.']] : []), ['ผู้ลงรายงาน', name], ['งาน', S.trips.join(', ')]];
-    $('dh').textContent = r.ok ? 'ส่งรายงานแล้ว' : 'ส่งแล้ว รอผู้ดูแลตรวจ';
+    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', `${SLOTS.find(s => s[0] === S.slot)[1]} (${S.shift})`], ['ไมล์หลัง', fmt(odo)], ...(p ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ['ผู้ลงรายงาน', name], ['งาน', S.trips.join(', ')]];
+    $('dh').textContent = r.ok ? (u ? 'อัปเดตรายงานแล้ว' : 'ส่งรายงานแล้ว') : 'ส่งแล้ว รอผู้ดูแลตรวจ';
     $('dp').textContent = r.ok ? (window.CAR_TEST ? 'ข้อมูลลงในชีตสำเนาแล้ว' : live ? 'ข้อมูลลงในรายงานเรียบร้อย' : 'นี่คือตัวอย่าง ยังไม่มีข้อมูลลงในรายงานจริง') : r.detail + ' ไม่ต้องส่งซ้ำ ให้แจ้งผู้ดูแล';
     $('dl').innerHTML = rows.map(([a, c]) => `<dt>${a}</dt><dd>${esc(c)}</dd>`).join('');
     store.set(KEY, null); $('form').parentNode.hidden = $('bar').hidden = true; $('done').hidden = false; scrollTo(0, 0); $('done').focus({ preventScroll: true });
   } catch (x) { $('left').textContent = 'ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดส่งอีกครั้ง' }
-  b.disabled = false; b.textContent = 'ส่งรายงาน';
+  b.disabled = false; b.textContent = updating() ? 'อัปเดต' : 'ส่งรายงาน';
 });
 $('new').addEventListener('click', () => { S = blank(); tried = false; $('form').parentNode.hidden = $('bar').hidden = false; $('done').hidden = true; look(); scrollTo(0, 0) });
 
