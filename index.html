@@ -67,6 +67,16 @@ h2{font-size:20px;line-height:1.35;margin:0 0 10px;font-weight:700}
 :root[data-theme=dark] .plates button[aria-pressed=true]{box-shadow:0 0 0 3px #fff}
 label.f{display:block;font-weight:600;margin-top:12px}
 label.f input,label.f select{display:block;width:100%;height:52px;margin-top:4px;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-weight:500;font-size:17px}
+label.f textarea{display:block;width:100%;min-height:84px;margin-top:4px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;padding:10px 12px;font-weight:500;font-size:17px;font-family:inherit;resize:vertical}
+.plates em{display:block;font-style:normal;font-size:14px;font-weight:700;color:#8f1510}
+#car{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--fill)}
+#car h3{margin:0;font-size:16px;font-weight:600}#car p{margin:4px 0 0}
+#car .km{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#car .km b{font:700 22px/1.2 "Chakra Petch",sans-serif;white-space:nowrap}
+#car .bar2{height:10px;margin:8px 0 6px;border-radius:5px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}#car .bar2 i{display:block;height:100%;background:var(--sea)}
+#car .over .bar2 i{background:var(--bad)}#car .over .say{color:var(--bad);font-weight:700}
+#car small{color:var(--soft);font-size:15px}
+#car .iss{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+#car ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}#car li{overflow-wrap:anywhere}#car li b{display:block;font-size:15px;color:var(--bad)}#car li.ok b{color:var(--soft)}
 </style>
 <style>#gate{padding:26px 18px 60px}#gate h2{font-size:26px;margin:0 0 6px}#gate input{letter-spacing:.3em;font-size:24px}#gate button{width:100%;min-height:56px;margin-top:14px;border:0;border-radius:10px;background:var(--sea);color:var(--onsea);font-weight:700;font-size:19px}#gate button:disabled{opacity:.6}</style>
 <form id="gate" class="wrap" hidden novalidate><h2>ใส่รหัสทีม</h2><p class="hint">ใส่ครั้งแรกครั้งเดียว ถ้าไม่มีรหัสให้ถามผู้ดูแล</p>
@@ -75,7 +85,7 @@ label.f input,label.f select{display:block;width:100%;height:52px;margin-top:4px
 <div class="wrap" id="fill"><form id="form" novalidate>
 
 <section id="q-plate"><h2>ใช้รถคันไหน</h2>
-  <div class="row r3 pick plates" id="plates"></div><p class="note" id="upd" role="status" hidden></p><p class="err" hidden></p></section>
+  <div class="row r2 pick plates" id="plates"></div><p class="note" id="upd" role="status" hidden></p><div id="car" hidden></div><p class="err" hidden></p></section>
 
 <section id="q-slot"><h2>กะที่ใช้รถ</h2>
   <div class="row r2 pick" id="slots"></div>
@@ -122,7 +132,8 @@ label.f input,label.f select{display:block;width:100%;height:52px;margin-top:4px
 #rounds button{background:none;border:0;min-width:64px;min-height:44px;font-weight:600;color:var(--sea)}
 .add{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.add button{height:52px;padding:0 18px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
 </style>
-<section id="q-checks"><h2>ตรวจสภาพรถ</h2><div id="checks"></div><p class="err" hidden></p></section>
+<section id="q-checks"><h2>ตรวจสภาพรถ</h2><div id="checks"></div>
+  <label class="f">สิ่งผิดปกติที่พบ<textarea id="issue" maxlength="150" rows="2" placeholder="เช่น ยางหน้าซ้ายรั่ว ถ้าไม่มีให้เว้นว่าง"></textarea></label><p class="err" hidden></p></section>
 
 <section id="q-fuel"><h2>เติมน้ำมันกี่ลิตร</h2><div class="chips pick" id="fuels"></div>
   <label class="f" id="fuelO" hidden>จำนวนลิตร<input id="fuelOther" inputmode="decimal" autocomplete="off"></label><p class="err" hidden></p></section>
@@ -130,6 +141,9 @@ label.f input,label.f select{display:block;width:100%;height:52px;margin-top:4px
 <section id="q-trips"><h2>งานแต่ละรอบ</h2><p class="hint">แตะงานเพื่อเพิ่มทีละรอบ ได้สูงสุด 4 รอบ</p>
   <ol id="rounds"></ol><div class="chips pick" id="trips"></div>
   <div class="add" id="tripO" hidden><label class="f">พิมพ์งาน<input id="tripOther" maxlength="60" autocomplete="off"></label><button type="button" id="tripAdd">เพิ่มรอบ</button></div><p class="err" hidden></p></section>
+
+<section id="q-service"><h2>เข้าศูนย์เช็คระยะในกะนี้ไหม</h2><div class="row r2 pick" id="svc"></div>
+  <div id="svcO" hidden><label class="f">เลขไมล์ตอนเข้าศูนย์<input id="svcOdo" inputmode="numeric" autocomplete="off"></label><p class="hint" style="margin:8px 0 0">เว้นว่างไว้ จะใช้ไมล์หลังของกะนี้ เลขนี้ใช้เริ่มนับ 10,000 กม. รอบใหม่</p></div><p class="err" hidden></p></section>
 </form></div>
 
 <style>
@@ -175,7 +189,7 @@ const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0
 const blank = () => {
   const n = new Date(), late = n.getHours() < 8, d = new Date(n); if (late) d.setDate(d.getDate() - 1);
   const w = store.get(WHO) || {};
-  return { plate: '', slot: late || n.getHours() >= 20 ? 'night' : 'day', date: iso(d), thumb: '', fileId: '', odo: '', kml: '', read: null, name: w.name || '', nameOther: w.nameOther || '', shift: '', checks: {}, fuel: null, fuelOther: '', trips: [], key: '', loaded: false, at: Date.now() };
+  return { plate: '', slot: late || n.getHours() >= 20 ? 'night' : 'day', date: iso(d), thumb: '', fileId: '', odo: '', kml: '', read: null, name: w.name || '', nameOther: w.nameOther || '', shift: '', checks: {}, fuel: null, fuelOther: '', trips: [], issue: '', svc: null, svcOdo: '', key: '', loaded: false, at: Date.now() };
 };
 const num = v => { const x = parseFloat(String(v).replace(/,/g, '')); return isFinite(x) ? x : null };
 const fmt = n => Number(n).toLocaleString('en-US');
@@ -184,6 +198,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const cur = () => status[S.plate] || {}, updating = () => !!(cur().done && cur().edit);
 /* ไมล์หลังที่จะส่ง: จากรูปใหม่ หรือค่าเดิมเมื่อแก้ไขโดยไม่ถ่ายรูปใหม่ */
 const odoNow = () => { const o = num(S.odo); return o === null && updating() && !S.fileId ? cur().rec.after : o };
+/* เข้าศูนย์เช็คระยะ: ถ้ายังไม่ตอบ ให้ดูจากงาน "เข้าศูนย์" */
+const info = p => (status[p] || {}).info || {};
+const svcOn = () => S.svc === null ? S.trips.some(t => t.includes('เข้าศูนย์')) : S.svc;
+const svcVal = () => { const v = num(S.svcOdo); return v === null ? odoNow() : v };
+const used = p => { const s = info(p).service; if (!s) return null; const o = p === S.plate ? odoNow() : null; return o === null || nearest(o) !== p ? s.used : svcOn() && svcVal() !== null ? Math.max(0, o - svcVal()) : Math.max(s.used || 0, o - s.last) };
 /* เลือกรถ/กะที่ลงแล้วและยังแก้ไขได้ ให้ดึงข้อมูลเดิมมากรอกให้ */
 function sync() {
   if (!S.plate || !statusFor) return;
@@ -193,8 +212,9 @@ function sync() {
     const known = C.names.includes(rec.name), f = rec.fuel;
     Object.assign(S, { loaded: true, shift: rec.shift, trips: rec.trips.slice(), checks: Object.fromEntries([1, 2, 3, 4, 5].map(i => [i, rec.checks.includes(i)])),
       fuel: !f ? '0' : f === 30 || f === 60 ? String(f) : OTHER, fuelOther: f && f !== 30 && f !== 60 ? String(f) : '' });
+    const own = cur().info || {}, m = own.service && own.service.mine; Object.assign(S, { issue: own.issue || '', svc: !!m, svcOdo: m ? String(m) : '' });
     if (rec.name) Object.assign(S, { name: known ? rec.name : OTHER, nameOther: known ? '' : rec.name });
-  } else if (S.loaded) { const b = blank(); Object.assign(S, { loaded: false, name: b.name, nameOther: b.nameOther, shift: '', trips: [], checks: {}, fuel: null, fuelOther: '' }) }
+  } else if (S.loaded) { const b = blank(); Object.assign(S, { loaded: false, name: b.name, nameOther: b.nameOther, shift: '', trips: [], checks: {}, fuel: null, fuelOther: '', issue: '', svc: null, svcOdo: '' }) }
 }
 const nearest = o => C.plates.filter(prev).sort((a, b) => Math.abs(o - prev(a)) - Math.abs(o - prev(b)))[0];
 
@@ -211,9 +231,14 @@ function problems() {
   else if (b && o - b > 500) e.photo = 'ระยะทาง ' + fmt(o - b) + ' กม. สูงผิดปกติ ตรวจตัวเลขอีกครั้ง';
   else if (o !== b && num(S.kml) === null) e.photo = 'พิมพ์ค่า km/L หรือเปลี่ยนเป็นรูปที่เห็น km/L';
   if (!S.name || (S.name === OTHER && !S.nameOther.trim())) e.who = 'ระบุชื่อผู้ลงรายงาน'; else if (!S.shift) e.who = 'เลือกกะ';
-  const miss = CHECKS.filter((c, i) => S.checks[i + 1] === undefined).length; if (miss) e.checks = 'ยังไม่ได้ตรวจอีก ' + miss + ' ข้อ';
+  const miss = CHECKS.filter((c, i) => S.checks[i + 1] === undefined).length; if (miss) e.checks = 'ยังไม่ได้ตรวจอีก ' + miss + ' ข้อ'; else if (Object.values(S.checks).includes(false) && !S.issue.trim()) e.checks = 'เขียนสิ่งผิดปกติที่พบ';
   if (S.fuel === null) e.fuel = 'เลือกจำนวนลิตร หรือไม่ได้เติม'; else if (S.fuel === OTHER && !(num(S.fuelOther) > 0 && num(S.fuelOther) <= 200)) e.fuel = 'พิมพ์จำนวนลิตร 1-200';
   if (!S.trips.length) e.trips = 'เพิ่มงานอย่างน้อย 1 รอบ';
+  if (svcOn()) { const v = svcVal(), s = info(S.plate).service;
+    if (S.svcOdo.trim() && num(S.svcOdo) === null) e.service = 'พิมพ์เลขไมล์เป็นตัวเลข';
+    else if (v !== null && o !== null && v > o) e.service = 'ไมล์ตอนเข้าศูนย์มากกว่าไมล์หลัง (' + fmt(o) + ')';
+    else if (v !== null && b && v < b) e.service = 'ไมล์ตอนเข้าศูนย์น้อยกว่าไมล์ก่อน (' + fmt(b) + ')';
+    else if (v !== null && s && !s.mine && v < s.last) e.service = 'ไมล์ตอนเข้าศูนย์น้อยกว่าครั้งล่าสุด (' + fmt(s.last) + ')' }
   return e;
 }
 
@@ -234,11 +259,22 @@ function dial() {
   $('say').textContent = !S.plate ? 'เลือกรถเพื่อดูไมล์ล่าสุด' : ok ? `กะนี้วิ่ง ${fmt(km)} กม. จากไมล์ก่อน ${fmt(b)}` : b ? 'ไมล์ล่าสุดของรถ ' + S.plate : statusFor ? 'กะก่อนหน้ายังไม่ลงไมล์ แจ้งผู้ดูแลหลังส่ง' : 'กำลังดูไมล์ล่าสุด';
 }
 
+/* ระยะหลังเข้าศูนย์ และสิ่งผิดปกติของรถที่เลือก */
+function carBox() {
+  const i = info(S.plate), s = i.service, u = used(S.plate), list = i.issues || [], box = $('car'); box.hidden = !S.plate || !cur().info; if (box.hidden) return;
+  const left = s && u !== null ? s.every - u : null;
+  box.innerHTML = (left === null ? '<h3>ยังไม่มีข้อมูลระยะเข้าศูนย์</h3>' : `<div class="${left <= 0 ? 'over' : ''}"><div class="km"><h3>ใช้งานหลังเข้าศูนย์</h3><b>${fmt(u)} กม.</b></div><div class="bar2"><i style="width:${Math.min(100, u / s.every * 100)}%"></i></div>
+    <p class="say">${left <= 0 ? `ครบ ${fmt(s.every)} กม. แล้ว${left < 0 ? ` เกินมา ${fmt(-left)} กม.` : ''} แจ้งผู้ดูแลนำรถเข้าศูนย์` : `เหลืออีก ${fmt(left)} กม. ถึงกำหนดเช็คระยะ ${fmt(s.every)} กม.`}</p><small>${svcOn() && svcVal() !== null ? 'กะนี้เข้าศูนย์ที่ไมล์ ' + fmt(svcVal()) : 'เข้าศูนย์ครั้งล่าสุดที่ไมล์ ' + fmt(s.last)}</small></div>`) +
+    `<div class="iss"><h3>สิ่งผิดปกติที่บันทึกไว้</h3>${list.length ? '<ul>' + list.map(x => `<li class="${x.fix ? 'ok' : ''}">${esc(x.text)}<b>${x.fix ? 'แก้ไขแล้ว: ' + esc(x.fix) : 'ยังไม่แก้ไข'}</b></li>`).join('') + '</ul>' : '<p>ไม่มีรายการ</p>'}</div>`;
+}
+const tag = p => { const s = info(p).service, n = (info(p).issues || []).filter(x => !x.fix).length, u = s ? s.used : null; return [u === null ? '' : u >= s.every ? 'ครบระยะเข้าศูนย์' : u >= s.every - 1000 ? 'ใกล้ครบระยะ' : '', n ? `ผิดปกติ ${n} รายการ` : ''].filter(String).map(t => `<em>${t}</em>`).join('') };
+
 function draw() {
   sync();
-  btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? ((status[p] || {}).edit ? 'แก้ไขได้' : 'ลงแล้ว') : prev(p) ? fmt(prev(p)) + ' กม.' : '&nbsp;'}</small>`]), S.plate);
+  btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? ((status[p] || {}).edit ? 'แก้ไขได้' : 'ลงแล้ว') : prev(p) ? fmt(prev(p)) + ' กม.' : '&nbsp;'}</small>${tag(p)}`]), S.plate);
   btns('slots', SLOTS.map(s => [s[0], `${s[1]}<br>${s[2]}`]), S.slot);
   btns('shifts', C.shifts.map(s => [s, esc(s)]), S.shift);
+  btns('svc', [['0', 'ไม่ได้เข้า'], ['1', 'เข้าศูนย์แล้ว']], svcOn() ? '1' : '0'); $('svcO').hidden = !svcOn(); val('svcOdo', S.svcOdo); val('issue', S.issue); $('svcOdo').placeholder = odoNow() === null ? '' : fmt(odoNow());
   btns('fuels', [['0', 'ไม่ได้เติม'], ['30', '30 ลิตร'], ['60', '60 ลิตร'], [OTHER, OTHER]], S.fuel);
   btns('trips', [...C.trips, OTHER].map(t => [t, esc(t)]), null);
   $('checks').innerHTML = CHECKS.map((c, i) => `<div class="chk"><span id="c${i}">${c}</span><div class="pick" role="group" aria-labelledby="c${i}" data-i="${i + 1}"><button type="button" data-v="1" aria-pressed="${S.checks[i + 1] === true}">ปกติ</button><button type="button" class="no" data-v="0" aria-pressed="${S.checks[i + 1] === false}">ไม่ปกติ</button></div></div>`).join('');
@@ -256,7 +292,7 @@ function draw() {
   $('upd').textContent = u ? `กะนี้ลงแล้ว${rec.name ? 'โดย ' + rec.name : ''}${rec.after ? ' ไมล์ ' + fmt(rec.after) : ''} แก้ไขได้ถึง ${cur().until} น. ` + (rec.after ? 'ถ้าไมล์เปลี่ยน ให้ถ่ายรูปใหม่' : '') : '';
   if (!$('send').disabled) $('send').textContent = u ? 'อัปเดต' : 'ส่งรายงาน';
   for (const i of ['sheet', 'sheet2']) { $(i).hidden = !sheetUrl; if (sheetUrl) $(i).href = sheetUrl + (cur().gid !== undefined ? '#gid=' + cur().gid : '') }
-  marks(); dial();
+  carBox(); marks(); dial();
 }
 function marks() {
   const e = problems(), k = Object.keys(e).length;
@@ -280,6 +316,7 @@ async function take(file) {
 
 const on = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.dataset.v, b) });
 on('plates', v => set({ plate: v })); on('slots', v => { S.slot = v; look() }); on('shifts', v => set({ shift: v }));
+on('svc', v => { S.svc = v === '1'; if (!S.svc) S.svcOdo = ''; draw() });
 on('fuels', v => { set({ fuel: v }); if (v === OTHER) $('fuelOther').focus() });
 on('checks', (v, b) => { S.checks[b.parentNode.dataset.i] = v === '1'; draw() });
 const addTrip = t => { if (t && S.trips.length < 4) { S.trips.push(t); draw() } };
@@ -290,7 +327,7 @@ $('tripOther').addEventListener('keydown', e => { if (e.key === 'Enter') { e.pre
 $('other').lastChild.addEventListener('click', e => set({ plate: e.target.dataset.v }));
 $('date').addEventListener('change', e => { S.date = e.target.value; look() });
 $('name').addEventListener('change', e => { set({ name: e.target.value }); if (S.name === OTHER) $('nameOther').focus() });
-for (const [i, k] of [['odoIn', 'odo'], ['kmlIn', 'kml'], ['nameOther', 'nameOther'], ['fuelOther', 'fuelOther']]) $(i).addEventListener('input', e => { S[k] = e.target.value; draw() });
+for (const [i, k] of [['odoIn', 'odo'], ['kmlIn', 'kml'], ['nameOther', 'nameOther'], ['fuelOther', 'fuelOther'], ['issue', 'issue'], ['svcOdo', 'svcOdo']]) $(i).addEventListener('input', e => { S[k] = e.target.value; draw() });
 $('file').addEventListener('change', e => take(e.target.files[0]));
 $('again').addEventListener('click', () => $('file').click());
 $('form').addEventListener('submit', e => e.preventDefault());
@@ -298,16 +335,17 @@ $('sample').addEventListener('click', () => { const c = document.createElement('
 
 $('send').addEventListener('click', async () => {
   tried = true; draw(); const e = problems(), k = Object.keys(e)[0];
-  if (k) { const s = $('q-' + ['plate', 'slot', 'photo', 'who', 'checks', 'fuel', 'trips'].find(x => e[x])); s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
+  if (k) { const s = $('q-' + ['plate', 'slot', 'photo', 'who', 'checks', 'fuel', 'trips', 'service'].find(x => e[x])); s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
   const b = $('send'), u = updating(), odo = odoNow(); b.disabled = true; b.textContent = 'กำลังส่ง';
   const name = S.name === OTHER ? S.nameOther.trim() : S.name;
   try {
-    const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, fileId: S.fileId, odo: num(S.odo), kml: num(S.kml), name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips: S.trips });
+    const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, fileId: S.fileId, odo: num(S.odo), kml: num(S.kml), name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips: S.trips, issue: S.issue.trim(), service: svcOn() ? svcVal() : null });
     if (r.filled) { b.disabled = false; S.key = S.plate + S.date + S.slot; await look(); $('q-plate').scrollIntoView({ block: 'start' }); $('left').textContent = 'เพิ่งมีคนลงกะนี้ ตรวจแล้วกดอัปเดต'; return }
     store.set(WHO, { name: S.name, nameOther: S.nameOther });
-    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', `${SLOTS.find(s => s[0] === S.slot)[1]} (${S.shift})`], ['ไมล์หลัง', fmt(odo)], ...(p ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ['ผู้ลงรายงาน', name], ['งาน', S.trips.join(', ')]];
+    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', `${SLOTS.find(s => s[0] === S.slot)[1]} (${S.shift})`], ['ไมล์หลัง', fmt(odo)], ...(p ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ['ผู้ลงรายงาน', name], ['งาน', S.trips.join(', ')], ...(S.issue.trim() ? [['สิ่งผิดปกติ', S.issue.trim()]] : []), ...(svcOn() ? [['เข้าศูนย์ที่ไมล์', fmt(svcVal())]] : []), ...(used(S.plate) !== null ? [['ใช้งานหลังเข้าศูนย์', fmt(used(S.plate)) + ' กม.']] : [])];
     $('dh').textContent = r.ok ? (u ? 'อัปเดตรายงานแล้ว' : 'ส่งรายงานแล้ว') : 'ส่งแล้ว รอผู้ดูแลตรวจ';
     $('dp').textContent = r.ok ? (window.CAR_TEST ? 'ข้อมูลลงในชีตสำเนาแล้ว' : live ? 'ข้อมูลลงในรายงานเรียบร้อย' : 'นี่คือตัวอย่าง ยังไม่มีข้อมูลลงในรายงานจริง') : r.detail + ' ไม่ต้องส่งซ้ำ ให้แจ้งผู้ดูแล';
+    if (r.ok && r.warn) $('dp').textContent += ' แต่ ' + r.warn;
     $('dl').innerHTML = rows.map(([a, c]) => `<dt>${a}</dt><dd>${esc(c)}</dd>`).join('');
     store.set(KEY, null); $('form').parentNode.hidden = $('bar').hidden = true; $('done').hidden = false; scrollTo(0, 0); $('done').focus({ preventScroll: true });
   } catch (x) { $('left').textContent = 'ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดส่งอีกครั้ง' }
