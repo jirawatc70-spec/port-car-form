@@ -228,7 +228,7 @@ function problems() {
   else if (o === null) e.photo = 'พิมพ์เลข ODO ตามที่เห็นในรูป';
   else if (b && nearest(o) !== S.plate) e.photo = 'เลขไมล์ไม่ตรงกับรถที่เลือก';
   else if (b && o < b) e.photo = 'ไมล์หลังน้อยกว่าไมล์ก่อน (' + fmt(b) + ') ตรวจตัวเลขอีกครั้ง';
-  else if (b && o - b > 500) e.photo = 'ระยะทาง ' + fmt(o - b) + ' กม. สูงผิดปกติ ตรวจตัวเลขอีกครั้ง';
+  else if (b && o - b > (cur().max || 500)) e.photo = 'ระยะทาง ' + fmt(o - b) + ' กม. สูงผิดปกติ ตรวจตัวเลขอีกครั้ง';
   else if (o !== b && num(S.kml) === null) e.photo = 'พิมพ์ค่า km/L หรือเปลี่ยนเป็นรูปที่เห็น km/L';
   if (!S.name || (S.name === OTHER && !S.nameOther.trim())) e.who = 'ระบุชื่อผู้ลงรายงาน'; else if (!S.shift) e.who = 'เลือกกะ';
   const miss = CHECKS.filter((c, i) => S.checks[i + 1] === undefined).length; if (miss) e.checks = 'ยังไม่ได้ตรวจอีก ' + miss + ' ข้อ'; else if (Object.values(S.checks).includes(false) && !S.issue.trim()) e.checks = 'เขียนสิ่งผิดปกติที่พบ';
@@ -254,9 +254,9 @@ function dial() {
   [...box.children].forEach((x, k) => { const i = x.firstChild, dash = d[k] === '-';
     if (dash) { i.innerHTML = '<span>-</span>'; i.style.transform = '' }
     else { if (i.children.length < 10) i.innerHTML = [...'0123456789'].map(z => `<span>${z}</span>`).join(''); i.style.transform = `translateY(${-54 * d[k]}px)` } });
-  const ok = km !== null && km >= 0 && km <= 500;
+  const ok = km !== null && km >= 0 && km <= (cur().max || 500);
   $('needle').style.transform = `rotate(${-90 + 180 * Math.min(ok ? km : 0, 200) / 200}deg)`;
-  $('say').textContent = !S.plate ? 'เลือกรถเพื่อดูไมล์ล่าสุด' : ok ? `กะนี้วิ่ง ${fmt(km)} กม. จากไมล์ก่อน ${fmt(b)}` : b ? 'ไมล์ล่าสุดของรถ ' + S.plate : statusFor ? 'กะก่อนหน้ายังไม่ลงไมล์ แจ้งผู้ดูแลหลังส่ง' : 'กำลังดูไมล์ล่าสุด';
+  $('say').textContent = !S.plate ? 'เลือกรถเพื่อดูไมล์ล่าสุด' : ok ? `${cur().gap ? 'รวมกะที่ขาด' : 'กะนี้'}วิ่ง ${fmt(km)} กม. จากไมล์ก่อน ${fmt(b)}` : b ? 'ไมล์ล่าสุดของรถ ' + S.plate : statusFor ? 'กะก่อนหน้ายังไม่ลงไมล์ แจ้งผู้ดูแลหลังส่ง' : 'กำลังดูไมล์ล่าสุด';
 }
 
 /* ระยะหลังเข้าศูนย์ และสิ่งผิดปกติของรถที่เลือก */
@@ -288,8 +288,8 @@ function draw() {
   $('got').textContent = !S.read ? '' : S.read.odo === null ? 'อ่านเลขไมล์ไม่ได้' : S.read.kml === null ? 'อ่านไมล์ได้ แต่ไม่เห็นค่า km/L' : 'อ่านตัวเลขแล้ว';
   const o = num(S.odo), n = o !== null && S.plate && prev(S.plate) ? nearest(o) : S.plate, w = $('other'); w.hidden = !n || n === S.plate;
   if (!w.hidden) { w.firstChild.textContent = `ไมล์ ${fmt(o)} ใกล้เคียงรถ ${n} มากกว่ารถ ${S.plate} ที่เลือก`; w.lastChild.textContent = 'เปลี่ยนเป็นรถ ' + n; w.lastChild.dataset.v = n }
-  const u = updating(), rec = cur().rec || {}; $('upd').hidden = !u;
-  $('upd').textContent = u ? `กะนี้ลงแล้ว${rec.name ? 'โดย ' + rec.name : ''}${rec.after ? ' ไมล์ ' + fmt(rec.after) : ''} แก้ไขได้ถึง ${cur().until} น. ` + (rec.after ? 'ถ้าไมล์เปลี่ยน ให้ถ่ายรูปใหม่' : '') : '';
+  const u = updating(), rec = cur().rec || {}; const gap = !u && !!cur().gap; $('upd').hidden = !u && !gap;
+  $('upd').textContent = u ? `กะนี้ลงแล้ว${rec.name ? 'โดย ' + rec.name : ''}${rec.after ? ' ไมล์ ' + fmt(rec.after) : ''} แก้ไขได้ถึง ${cur().until} น. ` + (rec.after ? 'ถ้าไมล์เปลี่ยน ให้ถ่ายรูปใหม่' : '') : gap ? 'กะก่อนหน้ายังไม่ได้ลง ส่งรายงานได้ตามปกติ ระบบจะนับต่อจากไมล์ล่าสุดที่มี' : '';
   if (!$('send').disabled) $('send').textContent = u ? 'อัปเดต' : 'ส่งรายงาน';
   for (const i of ['sheet', 'sheet2']) { $(i).hidden = !sheetUrl; if (sheetUrl) $(i).href = sheetUrl + (cur().gid !== undefined ? '#gid=' + cur().gid : '') }
   carBox(); marks(); dial();
