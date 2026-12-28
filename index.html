@@ -103,6 +103,8 @@ label.f textarea{display:block;width:100%;min-height:84px;margin-top:4px;border:
 .warn p{margin:0 0 8px}.warn button{min-height:48px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600;padding:8px 16px}
 #reading::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;border:3px solid var(--sea);border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
 </style>
+<section id="q-mode"><h2>กะนี้ใช้รถไหม</h2><div class="row r2 pick" id="mode"></div><p class="note" id="modeNote" role="status" hidden></p><p class="err" hidden></p></section>
+
 <section id="q-photo"><h2>รูปหน้าปัด</h2>
   <p class="hint">ให้เห็นเลข ODO และค่า km/L ในรูปเดียวกัน</p>
   <label class="shot" id="shoot" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>ถ่ายรูปหรือเลือกรูป</label>
@@ -164,7 +166,7 @@ label.f textarea{display:block;width:100%;min-height:84px;margin-top:4px;border:
 
 <script>window.CAR_API='https://script.google.com/macros/s/AKfycbzbgd5_wldqIcoai8Gd2lslXTT6tOSGHa_w1JYO1DH6Y-Sb6EEnbNeX8CqmbOUWNTs/exec';window.CAR_TEST=/[?&]test=1(&|$)/.test(location.search)</script>
 <script>{
-const $ = i => document.getElementById(i), OTHER = 'อื่นๆ', KEY = 'port-car-draft', WHO = 'port-car-who', PASS = 'port-car-code';
+const $ = i => document.getElementById(i), OTHER = 'อื่นๆ', IDLE = 'ไม่ได้ใช้งาน', KEY = 'port-car-draft', WHO = 'port-car-who', PASS = 'port-car-code';
 const API = window.CAR_API || '', live = !!API;
 const SLOTS = [['day', 'กลางวัน', '06.00-18.00'], ['night', 'กลางคืน', '18.00-06.00']];
 const CHECKS = ['ไฟและแสงสว่าง', 'ความสะอาด', 'ล้อ ยางอะไหล่ และเบรก', 'ระดับของเหลว', 'ตัวถังและเครื่องมือ'];
@@ -189,7 +191,7 @@ const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0
 const blank = () => {
   const n = new Date(), late = n.getHours() < 8, d = new Date(n); if (late) d.setDate(d.getDate() - 1);
   const w = store.get(WHO) || {};
-  return { plate: '', slot: late || n.getHours() >= 20 ? 'night' : 'day', date: iso(d), thumb: '', fileId: '', odo: '', kml: '', read: null, name: w.name || '', nameOther: w.nameOther || '', shift: '', checks: {}, fuel: null, fuelOther: '', trips: [], issue: '', svc: null, svcOdo: '', key: '', loaded: false, at: Date.now() };
+  return { plate: '', slot: late || n.getHours() >= 20 ? 'night' : 'day', date: iso(d), thumb: '', fileId: '', odo: '', kml: '', read: null, name: w.name || '', nameOther: w.nameOther || '', shift: '', checks: {}, fuel: null, fuelOther: '', trips: [], issue: '', svc: null, svcOdo: '', idle: false, key: '', loaded: false, at: Date.now() };
 };
 const num = v => { const x = parseFloat(String(v).replace(/,/g, '')); return isFinite(x) ? x : null };
 const fmt = n => Number(n).toLocaleString('en-US');
@@ -197,10 +199,14 @@ const prev = p => (status[p] || {}).before || null;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const cur = () => status[S.plate] || {}, filling = () => !!(cur().done && !cur().edit && cur().fill), updating = () => !!(cur().done && (cur().edit || cur().fill));
 /* ไมล์หลังที่จะส่ง: จากรูปใหม่ หรือค่าเดิมเมื่อแก้ไขโดยไม่ถ่ายรูปใหม่ */
-const odoNow = () => { const o = num(S.odo); return o === null && updating() && !S.fileId ? cur().rec.after : o };
+/* โหมดไม่ได้ใช้งาน: ใช้ไมล์เดิม ถ่ายรูปเฉพาะเมื่อไม่รู้ไมล์ก่อน กะที่หมดเวลาแก้และมีไมล์แล้วเปลี่ยนโหมดไม่ได้ */
+const wasIdle = r => !!r && r.trips.includes(IDLE) && (r.before === null || r.after === null || r.before === r.after);
+const locked = () => filling() && cur().rec.after !== null, idle = () => locked() ? wasIdle(cur().rec) : S.idle;
+const sameKm = () => cur().gap && updating() && cur().rec.after || prev(S.plate), noPhoto = () => idle() && sameKm() !== null;
+const odoNow = () => { if (noPhoto()) return sameKm(); const o = num(S.odo); return o === null && updating() && !S.fileId ? cur().rec.after : o };
 /* เข้าศูนย์เช็คระยะ: ถ้ายังไม่ตอบ ให้ดูจากงาน "เข้าศูนย์" */
 const info = p => (status[p] || {}).info || {};
-const svcOn = () => S.svc === null ? S.trips.some(t => t.includes('เข้าศูนย์')) : S.svc;
+const svcOn = () => idle() ? false : S.svc === null ? S.trips.some(t => t.includes('เข้าศูนย์')) : S.svc;
 const svcVal = () => { const v = num(S.svcOdo); return v === null ? odoNow() : v };
 const used = p => { const s = info(p).service; if (!s) return null; const o = p === S.plate ? odoNow() : null; return o === null || nearest(o) !== p ? s.used : svcOn() && svcVal() !== null ? Math.max(0, o - svcVal()) : Math.max(s.used || 0, o - s.last) };
 /* เลือกรถ/กะที่ลงแล้วและยังแก้ไขได้ ให้ดึงข้อมูลเดิมมากรอกให้ */
@@ -210,11 +216,11 @@ function sync() {
   S.key = k;
   if (rec) {
     const known = C.names.includes(rec.name), f = rec.fuel;
-    Object.assign(S, { loaded: true, shift: rec.shift, trips: rec.trips.slice(), checks: Object.fromEntries([1, 2, 3, 4, 5].map(i => [i, rec.checks.includes(i)])),
+    Object.assign(S, { loaded: true, shift: rec.shift, idle: wasIdle(rec), trips: wasIdle(rec) ? [] : rec.trips.slice(), checks: Object.fromEntries([1, 2, 3, 4, 5].map(i => [i, rec.checks.includes(i)])),
       fuel: !f ? '0' : f === 30 || f === 60 ? String(f) : OTHER, fuelOther: f && f !== 30 && f !== 60 ? String(f) : '' });
     const own = cur().info || {}, m = own.service && own.service.mine; Object.assign(S, { issue: own.issue || '', svc: !!m, svcOdo: m ? String(m) : '' });
     if (rec.name) Object.assign(S, { name: known ? rec.name : OTHER, nameOther: known ? '' : rec.name });
-  } else if (S.loaded) { const b = blank(); Object.assign(S, { loaded: false, name: b.name, nameOther: b.nameOther, shift: '', trips: [], checks: {}, fuel: null, fuelOther: '', issue: '', svc: null, svcOdo: '' }) }
+  } else if (S.loaded) { const b = blank(); Object.assign(S, { loaded: false, idle: false, name: b.name, nameOther: b.nameOther, shift: '', trips: [], checks: {}, fuel: null, fuelOther: '', issue: '', svc: null, svcOdo: '' }) }
 }
 const nearest = o => C.plates.filter(prev).sort((a, b) => Math.abs(o - prev(a)) - Math.abs(o - prev(b)))[0];
 
@@ -223,12 +229,15 @@ function problems() {
   if (!S.plate) e.plate = 'เลือกทะเบียนรถ';
   else if (cur().done && !updating()) e.plate = 'กะนี้ของรถ ' + S.plate + ' ลงแล้ว และหมดเวลาแก้ไข (ถึง ' + cur().until + ' น.) ตรวจทะเบียน วันที่ หรือกะ';
   if (!S.date) e.slot = 'เลือกวันที่เริ่มกะ'; else if (S.date > iso(new Date())) e.slot = 'วันที่เริ่มกะเป็นวันในอนาคต';
-  if (!S.fileId && updating() && o !== null) ; // ใช้ไมล์เดิม
+  if (noPhoto() || idle() && !statusFor) ; // ไม่ได้ใช้รถ ใช้ไมล์ก่อน
+  else if (!S.fileId && updating() && o !== null && (idle() || !wasIdle(cur().rec))) ; // ใช้ไมล์เดิม
   else if (!S.fileId) e.photo = 'แนบรูปหน้าปัด';
   else if (o === null) e.photo = 'พิมพ์เลข ODO ตามที่เห็นในรูป';
   else if (b && nearest(o) !== S.plate) e.photo = 'เลขไมล์ไม่ตรงกับรถที่เลือก';
   else if (b && o < b) e.photo = 'ไมล์หลังน้อยกว่าไมล์ก่อน (' + fmt(b) + ') ตรวจตัวเลขอีกครั้ง';
   else if (b && o - b > (cur().max || 500)) e.photo = 'ระยะทาง ' + fmt(o - b) + ' กม. สูงผิดปกติ ตรวจตัวเลขอีกครั้ง';
+  if (idle() && S.plate && !statusFor) e.mode = 'กำลังดูไมล์ล่าสุด รอสักครู่';
+  if (idle()) return e;
   if (!S.name || (S.name === OTHER && !S.nameOther.trim())) e.who = 'ระบุชื่อผู้ลงรายงาน'; else if (!S.shift) e.who = 'เลือกกะ';
   const miss = CHECKS.filter((c, i) => S.checks[i + 1] === undefined).length; if (miss) e.checks = 'ยังไม่ได้ตรวจอีก ' + miss + ' ข้อ'; else if (!filling() && Object.values(S.checks).includes(false) && !S.issue.trim()) e.checks = 'เขียนสิ่งผิดปกติที่พบ';
   if (S.fuel === null) e.fuel = 'เลือกจำนวนลิตร หรือไม่ได้เติม'; else if (S.fuel === OTHER && !(num(S.fuelOther) > 0 && num(S.fuelOther) <= 200)) e.fuel = 'พิมพ์จำนวนลิตร 1-200';
@@ -255,7 +264,7 @@ function dial() {
     else { if (i.children.length < 10) i.innerHTML = [...'0123456789'].map(z => `<span>${z}</span>`).join(''); i.style.transform = `translateY(${-54 * d[k]}px)` } });
   const ok = km !== null && km >= 0 && km <= (cur().max || 500);
   $('needle').style.transform = `rotate(${-90 + 180 * Math.min(ok && !cur().gap ? km : 0, 200) / 200}deg)`;
-  $('say').textContent = !S.plate ? 'เลือกรถเพื่อดูไมล์ล่าสุด' : ok && !cur().gap ? `กะนี้วิ่ง ${fmt(km)} กม. จากไมล์ก่อน ${fmt(b)}` : b ? 'ไมล์ล่าสุดของรถ ' + S.plate : statusFor ? 'ยังไม่มีไมล์ก่อน ส่งได้ตามปกติ' : 'กำลังดูไมล์ล่าสุด';
+  $('say').textContent = !S.plate ? 'เลือกรถเพื่อดูไมล์ล่าสุด' : noPhoto() ? 'ไม่ได้ใช้งาน ไมล์เท่าเดิม ' + fmt(o) : ok && !cur().gap ? `กะนี้วิ่ง ${fmt(km)} กม. จากไมล์ก่อน ${fmt(b)}` : b ? 'ไมล์ล่าสุดของรถ ' + S.plate : statusFor ? 'ยังไม่มีไมล์ก่อน ส่งได้ตามปกติ' : 'กำลังดูไมล์ล่าสุด';
 }
 
 /* ระยะหลังเข้าศูนย์ และสิ่งผิดปกติของรถที่เลือก */
@@ -272,10 +281,13 @@ function draw() {
   sync();
   btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? ((status[p] || {}).edit ? 'แก้ไขได้' : (status[p] || {}).fill ? 'ข้อมูลไม่ครบ' : 'ลงแล้ว') : prev(p) ? fmt(prev(p)) + ' กม.' : '&nbsp;'}</small>${tag(p)}`]), S.plate);
   btns('slots', SLOTS.map(s => [s[0], `${s[1]}<br>${s[2]}`]), S.slot);
+  btns('mode', [['0', 'ใช้รถ'], ['1', IDLE]], idle() ? '1' : '0'); const I = idle(), same = noPhoto();
+  $('q-mode').hidden = locked(); $('q-photo').hidden = I && (same || !statusFor); $('q-who').hidden = $('q-checks').hidden = $('q-fuel').hidden = $('q-trips').hidden = $('q-service').hidden = I;
+  $('modeNote').hidden = !I || !S.plate || !statusFor; $('modeNote').textContent = same ? `กดส่งได้เลย ระบบจะลงไมล์เดิม ${fmt(sameKm())} ให้` : 'ยังไม่มีไมล์ของรถคันนี้ ถ่ายรูปหน้าปัดก่อนส่ง';
   btns('shifts', C.shifts.map(s => [s, esc(s)]), S.shift);
   btns('svc', [['0', 'ไม่ได้เข้า'], ['1', 'เข้าศูนย์แล้ว']], svcOn() ? '1' : '0'); $('svcO').hidden = !svcOn(); val('svcOdo', S.svcOdo); val('issue', S.issue); $('svcOdo').placeholder = odoNow() === null ? '' : fmt(odoNow());
   btns('fuels', [['0', 'ไม่ได้เติม'], ['30', '30 ลิตร'], ['60', '60 ลิตร'], [OTHER, OTHER]], S.fuel);
-  btns('trips', [...C.trips, OTHER].map(t => [t, esc(t)]), null);
+  btns('trips', [...C.trips.filter(t => t !== IDLE), OTHER].map(t => [t, esc(t)]), null);
   $('checks').innerHTML = CHECKS.map((c, i) => `<div class="chk"><span id="c${i}">${c}</span><div class="pick" role="group" aria-labelledby="c${i}" data-i="${i + 1}"><button type="button" data-v="1" aria-pressed="${S.checks[i + 1] === true}">ปกติ</button><button type="button" class="no" data-v="0" aria-pressed="${S.checks[i + 1] === false}">ไม่ปกติ</button></div></div>`).join('');
   $('rounds').innerHTML = S.trips.length ? S.trips.map((t, i) => `<li><span>รอบ ${i + 1}</span><span>${esc(t)}</span><button type="button" data-i="${i}" aria-label="ลบรอบ ${i + 1}">ลบ</button></li>`).join('') : '<li class="none">ยังไม่มีรอบ</li>';
   $('trips').hidden = S.trips.length >= 4; if (S.trips.length >= 4) $('tripO').hidden = true;
@@ -287,7 +299,7 @@ function draw() {
   $('got').textContent = !S.read ? '' : S.read.odo === null ? 'อ่านเลขไมล์ไม่ได้' : S.read.kml === null ? 'อ่านไมล์ได้ แต่ไม่เห็นค่า km/L ถ้าไม่ทราบให้เว้นว่าง' : 'อ่านตัวเลขแล้ว';
   const o = num(S.odo), n = o !== null && S.plate && prev(S.plate) ? nearest(o) : S.plate, w = $('other'); w.hidden = !n || n === S.plate;
   if (!w.hidden) { w.firstChild.textContent = `ไมล์ ${fmt(o)} ใกล้เคียงรถ ${n} มากกว่ารถ ${S.plate} ที่เลือก`; w.lastChild.textContent = 'เปลี่ยนเป็นรถ ' + n; w.lastChild.dataset.v = n }
-  const u = updating(), rec = cur().rec || {}; const gap = !u && !!cur().gap; $('upd').hidden = !u && !gap;
+  const u = updating(), rec = cur().rec || {}; const gap = !u && !I && !!cur().gap; $('upd').hidden = !u && !gap;
   $('upd').textContent = filling() ? 'กะนี้มีข้อมูลบางส่วนแล้ว ระบบจะเติมเฉพาะช่องที่ยังว่าง ไม่ทับของเดิม' : u ? `กะนี้ลงแล้ว${rec.name ? 'โดย ' + rec.name : ''}${rec.after ? ' ไมล์ ' + fmt(rec.after) : ''} แก้ไขได้ถึง ${cur().until} น. ` + (rec.after ? 'ถ้าไมล์เปลี่ยน ให้ถ่ายรูปใหม่' : '') : gap ? 'กะก่อนหน้ายังไม่ได้ลง ส่งรายงานได้ตามปกติ ระบบจะลงเฉพาะไมล์หลัง และเว้นไมล์ก่อนไว้' : '';
   if (!$('send').disabled) $('send').textContent = u ? 'อัปเดต' : 'ส่งรายงาน';
   for (const i of ['sheet', 'sheet2']) { $(i).hidden = !sheetUrl; if (sheetUrl) $(i).href = sheetUrl + (cur().gid !== undefined ? '#gid=' + cur().gid : '') }
@@ -315,6 +327,7 @@ async function take(file) {
 
 const on = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.dataset.v, b) });
 on('plates', v => set({ plate: v })); on('slots', v => { S.slot = v; look() }); on('shifts', v => set({ shift: v }));
+on('mode', v => set({ idle: v === '1' }));
 on('svc', v => { S.svc = v === '1'; if (!S.svc) S.svcOdo = ''; draw() });
 on('fuels', v => { set({ fuel: v }); if (v === OTHER) $('fuelOther').focus() });
 on('checks', (v, b) => { S.checks[b.parentNode.dataset.i] = v === '1'; draw() });
@@ -334,14 +347,14 @@ $('sample').addEventListener('click', () => { const c = document.createElement('
 
 $('send').addEventListener('click', async () => {
   tried = true; draw(); const e = problems(), k = Object.keys(e)[0];
-  if (k) { const s = $('q-' + ['plate', 'slot', 'photo', 'who', 'checks', 'fuel', 'trips', 'service'].find(x => e[x])); s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
-  const b = $('send'), u = updating(), odo = odoNow(); b.disabled = true; b.textContent = 'กำลังส่ง';
+  if (k) { const s = $('q-' + ['plate', 'slot', 'mode', 'photo', 'who', 'checks', 'fuel', 'trips', 'service'].find(x => e[x])); s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
+  const b = $('send'), u = updating(), odo = odoNow(), I = idle(), pic = !noPhoto(), trips = I ? [IDLE] : S.trips; b.disabled = true; b.textContent = 'กำลังส่ง';
   const name = S.name === OTHER ? S.nameOther.trim() : S.name;
   try {
-    const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, fileId: S.fileId, odo: num(S.odo), kml: num(S.kml), name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips: S.trips, issue: S.issue.trim(), service: svcOn() ? svcVal() : null });
+    const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, idle: I, fileId: pic ? S.fileId : '', odo: pic ? num(S.odo) : null, kml: pic ? num(S.kml) : null, name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: I ? 0 : S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips, issue: I ? undefined : S.issue.trim(), service: svcOn() ? svcVal() : null });
     if (r.filled) { b.disabled = false; S.key = S.plate + S.date + S.slot; await look(); $('q-plate').scrollIntoView({ block: 'start' }); $('left').textContent = 'เพิ่งมีคนลงกะนี้ ตรวจแล้วกดอัปเดต'; return }
     store.set(WHO, { name: S.name, nameOther: S.nameOther });
-    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', `${SLOTS.find(s => s[0] === S.slot)[1]} (${S.shift})`], ['ไมล์หลัง', fmt(odo)], ...(p && !cur().gap ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ['ผู้ลงรายงาน', name], ['งาน', S.trips.join(', ')], ...(S.issue.trim() ? [['สิ่งผิดปกติ', S.issue.trim()]] : []), ...(svcOn() ? [['เข้าศูนย์ที่ไมล์', fmt(svcVal())]] : []), ...(used(S.plate) !== null ? [['ใช้งานหลังเข้าศูนย์', fmt(used(S.plate)) + ' กม.']] : [])];
+    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', SLOTS.find(s => s[0] === S.slot)[1] + (S.shift ? ` (${S.shift})` : '')], ['ไมล์หลัง', fmt(odo)], ...(p && !cur().gap ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ...(name ? [['ผู้ลงรายงาน', name]] : []), ['งาน', trips.join(', ')], ...(!I && S.issue.trim() ? [['สิ่งผิดปกติ', S.issue.trim()]] : []), ...(svcOn() ? [['เข้าศูนย์ที่ไมล์', fmt(svcVal())]] : []), ...(used(S.plate) !== null ? [['ใช้งานหลังเข้าศูนย์', fmt(used(S.plate)) + ' กม.']] : [])];
     $('dh').textContent = r.ok ? (u ? 'อัปเดตรายงานแล้ว' : 'ส่งรายงานแล้ว') : 'ส่งแล้ว รอผู้ดูแลตรวจ';
     $('dp').textContent = r.ok ? (window.CAR_TEST ? 'ข้อมูลลงในชีตสำเนาแล้ว' : live ? 'ข้อมูลลงในรายงานเรียบร้อย' : 'นี่คือตัวอย่าง ยังไม่มีข้อมูลลงในรายงานจริง') : r.detail + ' ไม่ต้องส่งซ้ำ ให้แจ้งผู้ดูแล';
     if (r.ok && r.warn) $('dp').textContent += ' แต่ ' + r.warn;
