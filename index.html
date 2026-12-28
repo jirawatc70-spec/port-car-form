@@ -237,9 +237,9 @@ function problems() {
   else if (b && o < b) e.photo = 'ไมล์หลังน้อยกว่าไมล์ก่อน (' + fmt(b) + ') ตรวจตัวเลขอีกครั้ง';
   else if (b && o - b > (cur().max || 500)) e.photo = 'ระยะทาง ' + fmt(o - b) + ' กม. สูงผิดปกติ ตรวจตัวเลขอีกครั้ง';
   if (idle() && S.plate && !statusFor) e.mode = 'กำลังดูไมล์ล่าสุด รอสักครู่';
-  if (idle()) return e;
   if (!S.name || (S.name === OTHER && !S.nameOther.trim())) e.who = 'ระบุชื่อผู้ลงรายงาน'; else if (!S.shift) e.who = 'เลือกกะ';
   const miss = CHECKS.filter((c, i) => S.checks[i + 1] === undefined).length; if (miss) e.checks = 'ยังไม่ได้ตรวจอีก ' + miss + ' ข้อ'; else if (!filling() && Object.values(S.checks).includes(false) && !S.issue.trim()) e.checks = 'เขียนสิ่งผิดปกติที่พบ';
+  if (idle()) return e;
   if (S.fuel === null) e.fuel = 'เลือกจำนวนลิตร หรือไม่ได้เติม'; else if (S.fuel === OTHER && !(num(S.fuelOther) > 0 && num(S.fuelOther) <= 200)) e.fuel = 'พิมพ์จำนวนลิตร 1-200';
   if (!S.trips.length) e.trips = 'เพิ่มงานอย่างน้อย 1 รอบ';
   if (svcOn()) { const v = svcVal(), s = info(S.plate).service;
@@ -282,8 +282,8 @@ function draw() {
   btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? ((status[p] || {}).edit ? 'แก้ไขได้' : (status[p] || {}).fill ? 'ข้อมูลไม่ครบ' : 'ลงแล้ว') : prev(p) ? fmt(prev(p)) + ' กม.' : '&nbsp;'}</small>${tag(p)}`]), S.plate);
   btns('slots', SLOTS.map(s => [s[0], `${s[1]}<br>${s[2]}`]), S.slot);
   btns('mode', [['0', 'ใช้รถ'], ['1', IDLE]], idle() ? '1' : '0'); const I = idle(), same = noPhoto();
-  $('q-mode').hidden = locked(); $('q-photo').hidden = I && (same || !statusFor); $('q-who').hidden = $('q-checks').hidden = $('q-fuel').hidden = $('q-trips').hidden = $('q-service').hidden = I;
-  $('modeNote').hidden = !I || !S.plate || !statusFor; $('modeNote').textContent = same ? `กดส่งได้เลย ระบบจะลงไมล์เดิม ${fmt(sameKm())} ให้` : 'ยังไม่มีไมล์ของรถคันนี้ ถ่ายรูปหน้าปัดก่อนส่ง';
+  $('q-mode').hidden = locked(); $('q-photo').hidden = I && (same || !statusFor); $('q-fuel').hidden = $('q-trips').hidden = $('q-service').hidden = I;
+  $('modeNote').hidden = !I || !S.plate || !statusFor; $('modeNote').textContent = same ? `ไม่ต้องถ่ายรูป ระบบจะลงไมล์เดิม ${fmt(sameKm())} ให้` : 'ยังไม่มีไมล์ของรถคันนี้ ถ่ายรูปหน้าปัดก่อนส่ง';
   btns('shifts', C.shifts.map(s => [s, esc(s)]), S.shift);
   btns('svc', [['0', 'ไม่ได้เข้า'], ['1', 'เข้าศูนย์แล้ว']], svcOn() ? '1' : '0'); $('svcO').hidden = !svcOn(); val('svcOdo', S.svcOdo); val('issue', S.issue); $('svcOdo').placeholder = odoNow() === null ? '' : fmt(odoNow());
   btns('fuels', [['0', 'ไม่ได้เติม'], ['30', '30 ลิตร'], ['60', '60 ลิตร'], [OTHER, OTHER]], S.fuel);
@@ -351,10 +351,10 @@ $('send').addEventListener('click', async () => {
   const b = $('send'), u = updating(), odo = odoNow(), I = idle(), pic = !noPhoto(), trips = I ? [IDLE] : S.trips; b.disabled = true; b.textContent = 'กำลังส่ง';
   const name = S.name === OTHER ? S.nameOther.trim() : S.name;
   try {
-    const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, idle: I, fileId: pic ? S.fileId : '', odo: pic ? num(S.odo) : null, kml: pic ? num(S.kml) : null, name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: I ? 0 : S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips, issue: I ? undefined : S.issue.trim(), service: svcOn() ? svcVal() : null });
+    const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, idle: I, fileId: pic ? S.fileId : '', odo: pic ? num(S.odo) : null, kml: pic ? num(S.kml) : null, name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: I ? 0 : S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips, issue: S.issue.trim(), service: svcOn() ? svcVal() : null });
     if (r.filled) { b.disabled = false; S.key = S.plate + S.date + S.slot; await look(); $('q-plate').scrollIntoView({ block: 'start' }); $('left').textContent = 'เพิ่งมีคนลงกะนี้ ตรวจแล้วกดอัปเดต'; return }
     store.set(WHO, { name: S.name, nameOther: S.nameOther });
-    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', SLOTS.find(s => s[0] === S.slot)[1] + (S.shift ? ` (${S.shift})` : '')], ['ไมล์หลัง', fmt(odo)], ...(p && !cur().gap ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ...(name ? [['ผู้ลงรายงาน', name]] : []), ['งาน', trips.join(', ')], ...(!I && S.issue.trim() ? [['สิ่งผิดปกติ', S.issue.trim()]] : []), ...(svcOn() ? [['เข้าศูนย์ที่ไมล์', fmt(svcVal())]] : []), ...(used(S.plate) !== null ? [['ใช้งานหลังเข้าศูนย์', fmt(used(S.plate)) + ' กม.']] : [])];
+    const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', SLOTS.find(s => s[0] === S.slot)[1] + (S.shift ? ` (${S.shift})` : '')], ['ไมล์หลัง', fmt(odo)], ...(p && !cur().gap ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ...(name ? [['ผู้ลงรายงาน', name]] : []), ['งาน', trips.join(', ')], ...(S.issue.trim() ? [['สิ่งผิดปกติ', S.issue.trim()]] : []), ...(svcOn() ? [['เข้าศูนย์ที่ไมล์', fmt(svcVal())]] : []), ...(used(S.plate) !== null ? [['ใช้งานหลังเข้าศูนย์', fmt(used(S.plate)) + ' กม.']] : [])];
     $('dh').textContent = r.ok ? (u ? 'อัปเดตรายงานแล้ว' : 'ส่งรายงานแล้ว') : 'ส่งแล้ว รอผู้ดูแลตรวจ';
     $('dp').textContent = r.ok ? (window.CAR_TEST ? 'ข้อมูลลงในชีตสำเนาแล้ว' : live ? 'ข้อมูลลงในรายงานเรียบร้อย' : 'นี่คือตัวอย่าง ยังไม่มีข้อมูลลงในรายงานจริง') : r.detail + ' ไม่ต้องส่งซ้ำ ให้แจ้งผู้ดูแล';
     if (r.ok && r.warn) $('dp').textContent += ' แต่ ' + r.warn;
