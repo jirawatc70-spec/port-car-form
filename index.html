@@ -387,7 +387,8 @@ draw();
 async function start() {
   const old = store.get(SEEN + (window.CAR_TEST ? '-test' : '')), d = S.date || iso(new Date()), first = call('webStart', d, window.CAR_TEST).then(r => { memo[d + 'day'] = r.day; memo[d + 'night'] = r.night; return r });
   if (pass && pass === store.get(PASS) && old && old.c && old.c.plates.length) { seen = old.seen || {}; fresh(old.c) } else $('left').textContent = 'กำลังโหลดรายการ';
-  const r = await first; fresh(r.init); if (S.date === d) look(first); else look();
+  const r = await first; fresh(r.init); await (S.date === d ? look(first) : look());
+  call('webInit').then(c => { fresh(c); store.set(SEEN + (window.CAR_TEST ? '-test' : ''), { c, seen }) }).catch(() => {}); // รายชื่อหรืองานที่เพิ่งเพิ่มในชีต
 }
 function fresh(c) {
   const same = JSON.stringify(c) === JSON.stringify(C);
