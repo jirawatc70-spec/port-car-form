@@ -6,6 +6,7 @@
 <title>บันทึกการใช้รถท่าเรือ</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#ffd21f">
+<link rel="preconnect" href="https://script.google.com" crossorigin><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* สี: เหลืองป้ายท่าเรือ / หมึกดำน้ำเงิน / น้ำเงินทะเล / แดงเตือน  ตัวอักษร: Chakra Petch (ตัวเลขหน้าปัด) + Anuphan (ข้อความ) */
@@ -166,7 +167,7 @@ label.f textarea{display:block;width:100%;min-height:84px;margin-top:4px;border:
 
 <script>window.CAR_API='https://script.google.com/macros/s/AKfycbzbgd5_wldqIcoai8Gd2lslXTT6tOSGHa_w1JYO1DH6Y-Sb6EEnbNeX8CqmbOUWNTs/exec';window.CAR_TEST=/[?&]test=1(&|$)/.test(location.search)</script>
 <script>{
-const $ = i => document.getElementById(i), OTHER = 'อื่นๆ', IDLE = 'ไม่ได้ใช้งาน', KEY = 'port-car-draft', WHO = 'port-car-who', PASS = 'port-car-code';
+const $ = i => document.getElementById(i), OTHER = 'อื่นๆ', IDLE = 'ไม่ได้ใช้งาน', KEY = 'port-car-draft', WHO = 'port-car-who', PASS = 'port-car-code', SEEN = 'port-car-seen';
 const API = window.CAR_API || '', live = !!API;
 const SLOTS = [['day', 'กลางวัน', '06.00-18.00'], ['night', 'กลางคืน', '18.00-06.00']];
 const CHECKS = ['ไฟและแสงสว่าง', 'ความสะอาด', 'ล้อ ยางอะไหล่ และเบรก', 'ระดับของเหลว', 'ตัวถังและเครื่องมือ'];
@@ -186,7 +187,7 @@ const post = async (fn, a) => {
 };
 const call = (fn, ...a) => live ? post(fn, a) : new Promise(r => setTimeout(() => r(demo[fn](...a)), fn === 'webReadPhoto' ? 1300 : 250));
 
-let C = { plates: [], names: [], shifts: [], trips: [] }, status = {}, statusFor = '', busy = false, S;
+let C = { plates: [], names: [], shifts: [], trips: [] }, status = {}, statusFor = '', memo = {}, seen = {}, busy = false, S;
 const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const blank = () => {
   const n = new Date(), late = n.getHours() < 8, d = new Date(n); if (late) d.setDate(d.getDate() - 1);
@@ -264,7 +265,7 @@ function dial() {
     else { if (i.children.length < 10) i.innerHTML = [...'0123456789'].map(z => `<span>${z}</span>`).join(''); i.style.transform = `translateY(${-54 * d[k]}px)` } });
   const ok = km !== null && km >= 0 && km <= (cur().max || 500);
   $('needle').style.transform = `rotate(${-90 + 180 * Math.min(ok && !cur().gap ? km : 0, 200) / 200}deg)`;
-  $('say').textContent = !S.plate ? 'เลือกรถเพื่อดูไมล์ล่าสุด' : noPhoto() ? 'ไม่ได้ใช้งาน ไมล์เท่าเดิม ' + fmt(o) : ok && !cur().gap ? `กะนี้วิ่ง ${fmt(km)} กม. จากไมล์ก่อน ${fmt(b)}` : b ? 'ไมล์ล่าสุดของรถ ' + S.plate : statusFor ? 'ยังไม่มีไมล์ก่อน ส่งได้ตามปกติ' : 'กำลังดูไมล์ล่าสุด';
+  $('say').textContent = !S.plate ? 'เลือกรถเพื่อดูไมล์ล่าสุด' : noPhoto() ? 'ไม่ได้ใช้งาน ไมล์เท่าเดิม ' + fmt(o) : ok && !cur().gap ? `กะนี้วิ่ง ${fmt(km)} กม. จากไมล์ก่อน ${fmt(b)}` : b ? 'ไมล์ล่าสุดของรถ ' + S.plate : statusFor ? 'ยังไม่มีไมล์ก่อน ส่งได้ตามปกติ' : 'กำลังอัปเดตไมล์ล่าสุด';
 }
 
 /* ระยะหลังเข้าศูนย์ และสิ่งผิดปกติของรถที่เลือก */
@@ -279,7 +280,7 @@ const tag = p => { const s = info(p).service, n = (info(p).issues || []).filter(
 
 function draw() {
   sync();
-  btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? ((status[p] || {}).edit ? 'แก้ไขได้' : (status[p] || {}).fill ? 'ข้อมูลไม่ครบ' : 'ลงแล้ว') : prev(p) ? fmt(prev(p)) + ' กม.' : '&nbsp;'}</small>${tag(p)}`]), S.plate);
+  btns('plates', C.plates.map(p => [p, `<strong>${esc(p)}</strong><small>${(status[p] || {}).done ? ((status[p] || {}).edit ? 'แก้ไขได้' : (status[p] || {}).fill ? 'ข้อมูลไม่ครบ' : 'ลงแล้ว') : prev(p) ? fmt(prev(p)) + ' กม.' : !statusFor && seen[p] ? `<span style="opacity:.55">${fmt(seen[p])} กม.</span>` : '&nbsp;'}</small>${tag(p)}`]), S.plate);
   btns('slots', SLOTS.map(s => [s[0], `${s[1]}<br>${s[2]}`]), S.slot);
   btns('mode', [['0', 'ใช้รถ'], ['1', IDLE]], idle() ? '1' : '0'); const I = idle(), same = noPhoto();
   $('q-mode').hidden = locked(); $('q-photo').hidden = I && (same || !statusFor); $('q-fuel').hidden = $('q-trips').hidden = $('q-service').hidden = I;
@@ -312,7 +313,21 @@ function marks() {
   store.set(KEY, { ...S, thumb: S.thumb.length < 6e4 ? S.thumb : '' });
 }
 const set = o => { Object.assign(S, o); draw() };
-async function look() { const k = S.date + S.slot; statusFor = ''; status = {}; draw(); if (!S.date) return; try { const r = await call('webStatus', S.date, S.slot, window.CAR_TEST); if (k === S.date + S.slot) { status = r; statusFor = k; sheetUrl = /^https:\/\/docs\.google\.com\//.test(r.sheet) ? r.sheet : ''; draw() } } catch (e) { $('say').textContent = 'ดูไมล์ล่าสุดไม่ได้ ตรวจอินเทอร์เน็ต' } }
+/* แสดงข้อมูลที่เคยโหลดไว้ก่อน แล้วดึงของใหม่มาแทน ถ้ากะที่เลือกมีคนลงเพิ่มระหว่างนั้น ให้ดึงมากรอกใหม่ */
+function show(k, r) {
+  const was = statusFor === k && S.plate ? JSON.stringify(cur().rec || null) : null;
+  status = r; statusFor = k; sheetUrl = /^https:\/\/docs\.google\.com\//.test(r.sheet) ? r.sheet : '';
+  if (was !== null && was !== JSON.stringify(cur().rec || null)) S.key = '';
+  draw();
+}
+async function look(first) {
+  const k = S.date + S.slot; statusFor = ''; status = {}; memo[k] ? show(k, memo[k]) : draw(); if (!S.date) return;
+  try {
+    const got = first && await first, r = got ? got[S.slot] : await call('webStatus', S.date, S.slot, window.CAR_TEST);
+    if (!got) memo[k] = r;
+    if (k === S.date + S.slot) { show(k, r); for (const p of C.plates) { const x = r[p] || {}, o = (x.rec && x.rec.after) || x.before; if (o) seen[p] = o } store.set(SEEN + (window.CAR_TEST ? '-test' : ''), { c: C, seen }) }
+  } catch (e) { if (k === S.date + S.slot && !memo[k]) $('say').textContent = 'ดูไมล์ล่าสุดไม่ได้ ตรวจอินเทอร์เน็ต' }
+}
 
 /* ย่อรูปก่อนส่ง ให้เร็วบนเน็ตมือถือ */
 async function shrink(file, max, q) { const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode(); const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * r; c.height = im.height * r; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); return c.toDataURL('image/jpeg', q) }
@@ -352,8 +367,8 @@ $('send').addEventListener('click', async () => {
   const name = S.name === OTHER ? S.nameOther.trim() : S.name;
   try {
     const r = await call('webSubmit', { test: window.CAR_TEST, update: u, plate: S.plate, slot: S.slot, date: S.date, idle: I, fileId: pic ? S.fileId : '', odo: pic ? num(S.odo) : null, kml: pic ? num(S.kml) : null, name, shift: S.shift, checks: Object.keys(S.checks).filter(i => S.checks[i]).map(Number), fuel: I ? 0 : S.fuel === OTHER ? num(S.fuelOther) : Number(S.fuel), trips, issue: S.issue.trim(), service: svcOn() ? svcVal() : null });
-    if (r.filled) { b.disabled = false; S.key = S.plate + S.date + S.slot; await look(); $('q-plate').scrollIntoView({ block: 'start' }); $('left').textContent = 'เพิ่งมีคนลงกะนี้ ตรวจแล้วกดอัปเดต'; return }
-    store.set(WHO, { name: S.name, nameOther: S.nameOther });
+    if (r.filled) { b.disabled = false; memo = {}; S.key = S.plate + S.date + S.slot; await look(); $('q-plate').scrollIntoView({ block: 'start' }); $('left').textContent = 'เพิ่งมีคนลงกะนี้ ตรวจแล้วกดอัปเดต'; return }
+    memo = {}; store.set(WHO, { name: S.name, nameOther: S.nameOther });
     const p = prev(S.plate), rows = [['รถ', S.plate], ['วันที่เริ่มกะ', S.date.split('-').reverse().join('/')], ['กะ', SLOTS.find(s => s[0] === S.slot)[1] + (S.shift ? ` (${S.shift})` : '')], ['ไมล์หลัง', fmt(odo)], ...(p && !cur().gap ? [['ระยะทาง', fmt(odo - p) + ' กม.']] : []), ...(name ? [['ผู้ลงรายงาน', name]] : []), ['งาน', trips.join(', ')], ...(S.issue.trim() ? [['สิ่งผิดปกติ', S.issue.trim()]] : []), ...(svcOn() ? [['เข้าศูนย์ที่ไมล์', fmt(svcVal())]] : []), ...(used(S.plate) !== null ? [['ใช้งานหลังเข้าศูนย์', fmt(used(S.plate)) + ' กม.']] : [])];
     $('dh').textContent = r.ok ? (u ? 'อัปเดตรายงานแล้ว' : 'ส่งรายงานแล้ว') : 'ส่งแล้ว รอผู้ดูแลตรวจ';
     $('dp').textContent = r.ok ? (window.CAR_TEST ? 'ข้อมูลลงในชีตสำเนาแล้ว' : live ? 'ข้อมูลลงในรายงานเรียบร้อย' : 'นี่คือตัวอย่าง ยังไม่มีข้อมูลลงในรายงานจริง') : r.detail + ' ไม่ต้องส่งซ้ำ ให้แจ้งผู้ดูแล';
@@ -370,9 +385,13 @@ $('demo').hidden = live && !window.CAR_TEST; if (live) $('demo').firstChild.text
 const old = store.get(KEY); S = old && Date.now() - old.at < 12 * 36e5 ? { ...blank(), ...old } : blank(); if (!S.fileId) S.thumb = '';
 draw();
 async function start() {
-  $('left').textContent = 'กำลังโหลดรายการ';
-  const c = await call('webInit');
-  $('gate').hidden = true; $('fill').hidden = $('bar').hidden = false; C = c; $('name').innerHTML = '<option value="">เลือกชื่อ</option>' + [...c.names, OTHER].map(n => `<option>${esc(n)}</option>`).join(''); if (S.name && !c.names.includes(S.name) && S.name !== OTHER) S.name = ''; look();
+  const old = store.get(SEEN + (window.CAR_TEST ? '-test' : '')), d = S.date || iso(new Date()), first = call('webStart', d, window.CAR_TEST).then(r => { memo[d + 'day'] = r.day; memo[d + 'night'] = r.night; return r });
+  if (pass && pass === store.get(PASS) && old && old.c && old.c.plates.length) { seen = old.seen || {}; fresh(old.c) } else $('left').textContent = 'กำลังโหลดรายการ';
+  const r = await first; fresh(r.init); if (S.date === d) look(first); else look();
+}
+function fresh(c) {
+  const same = JSON.stringify(c) === JSON.stringify(C);
+  $('gate').hidden = true; $('fill').hidden = $('bar').hidden = false; C = c; if (!same) $('name').innerHTML = '<option value="">เลือกชื่อ</option>' + [...c.names, OTHER].map(n => `<option>${esc(n)}</option>`).join(''); if (S.name && !c.names.includes(S.name) && S.name !== OTHER) S.name = ''; draw();
 }
 $('gate').addEventListener('submit', async e => {
   e.preventDefault(); pass = $('code').value.replace(/\D/g, '');
@@ -382,7 +401,7 @@ $('gate').addEventListener('submit', async e => {
   catch (x) { if (!x.denied) gate('โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่') }
   $('enter').disabled = false; $('enter').textContent = 'เข้าใช้งาน';
 });
-if (live && !pass) gate(); else start().catch(x => { if (!x.denied) $('left').textContent = 'โหลดไม่สำเร็จ ปิดแล้วเปิดหน้านี้ใหม่' });
+if (live && !pass) gate(); else start().catch(x => { if (!x.denied) $('say').textContent = $('left').textContent = 'โหลดไม่สำเร็จ ปิดแล้วเปิดหน้านี้ใหม่' });
 }</script>
 </body>
 </html>
